@@ -17,6 +17,13 @@ import PokemonDetailModal from './PokemonDetailModal.jsx'
 import ConfirmDeleteButton from '../../shared/ConfirmDeleteButton.jsx'
 import EvaluationBadges from '../EvaluationBadges.jsx'
 import ImprovementTips from '../ImprovementTips.jsx'
+import BoxSearch from './BoxSearch.jsx'
+import {
+  RECENT_BOX_LIMIT,
+  emptyBoxFilters,
+  filterSleepBox,
+  hasActiveBoxFilters,
+} from '../../../lib/sleepBoxFilter.js'
 
 // Horas de sueño acumulado requeridas por nivel de Good-Night Ribbon
 // (verificado 2026-09-03 contra Serebii/Game8): 200h, 500h, 1000h, 2000h.
@@ -61,6 +68,16 @@ export default function BoxPanel() {
   const [formError, setFormError] = useState(null)
   const [levelUpdatingId, setLevelUpdatingId] = useState(null)
   const [selectedEntryId, setSelectedEntryId] = useState(null)
+  const [boxFilters, setBoxFilters] = useState(emptyBoxFilters)
+
+  // Sin búsqueda ni filtros solo se muestran los últimos Pokémon agregados
+  // (useSleepBox ya ordena por created_at descendente); el resto queda
+  // oculto hasta que el buscador o un filtro lo traiga.
+  const filtersActive = hasActiveBoxFilters(boxFilters)
+  const visibleBox = useMemo(
+    () => (filtersActive ? filterSleepBox(box, boxFilters) : box.slice(0, RECENT_BOX_LIMIT)),
+    [box, boxFilters, filtersActive],
+  )
 
   const selectedSpecies = useMemo(
     () => species.find((entry) => String(entry.id) === String(form.species_id)) ?? null,
@@ -427,8 +444,23 @@ export default function BoxPanel() {
         {!loadingBox && box.length === 0 && (
           <p className="text-gray-600 text-sm">Todavía no tienes Pokémon registrados.</p>
         )}
+        {!loadingBox && box.length > 0 && (
+          <>
+            <BoxSearch filters={boxFilters} onChange={setBoxFilters} />
+            <p className="mb-2 text-xs text-gray-500">
+              {filtersActive
+                ? `${visibleBox.length} resultado${visibleBox.length === 1 ? '' : 's'} de ${box.length}.`
+                : box.length > RECENT_BOX_LIMIT
+                  ? `Mostrando los ${RECENT_BOX_LIMIT} últimos agregados. Usa el buscador o los filtros para ver el resto.`
+                  : 'Mostrando todos tus Pokémon.'}
+            </p>
+            {filtersActive && visibleBox.length === 0 && (
+              <p className="text-gray-600 text-sm">Ningún Pokémon coincide con la búsqueda.</p>
+            )}
+          </>
+        )}
         <ul className="flex flex-col gap-2">
-          {box.map((entry) => (
+          {visibleBox.map((entry) => (
             <li
               key={entry.id}
               className="p-[0.6rem] rounded-lg bg-white border border-amber-200 flex flex-wrap justify-between items-center gap-2"

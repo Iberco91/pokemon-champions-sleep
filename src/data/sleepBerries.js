@@ -25,6 +25,40 @@ export const berryBaseValues = {
   Yache: 35,
 }
 
+// En Pokémon Sleep cada tipo tiene exactamente una berry, así que el tipo de
+// una especie se deriva de su berry. Fuente: nerolis-lab/nerolis-lab —
+// common/src/types/berry/berries.ts (campo `type`), verificado 2026-11-26.
+// Valores = nombre del tipo en español, igual que src/lib/typeChart.js.
+export const berryTypes = {
+  Belue: 'Acero',
+  Bluk: 'Fantasma',
+  Cheri: 'Lucha',
+  Chesto: 'Veneno',
+  Durin: 'Planta',
+  Figy: 'Tierra',
+  Grepa: 'Eléctrico',
+  Leppa: 'Fuego',
+  Lum: 'Bicho',
+  Mago: 'Psíquico',
+  Oran: 'Agua',
+  Pamtre: 'Volador',
+  Pecha: 'Hada',
+  Persim: 'Normal',
+  Rawst: 'Hielo',
+  Sitrus: 'Roca',
+  Wiki: 'Siniestro',
+  Yache: 'Dragón',
+}
+
+export function getBerryName(berryTypeLabel) {
+  if (!berryTypeLabel) return null
+  return berryTypeLabel.replace(/\s*Berry$/i, '').trim()
+}
+
+export function getPokemonTypeFromBerry(berryTypeLabel) {
+  return berryTypes[getBerryName(berryTypeLabel)] ?? null
+}
+
 // Berry favorita de la semana da el doble de Strength (confirmado:
 // BASE_FAVORED_BERRY_MULTIPLIER en nerolis-lab/nerolis-lab). No modelamos el
 // multiplicador de islas "Expert" (2.4x) porque la app no tiene ese concepto.
