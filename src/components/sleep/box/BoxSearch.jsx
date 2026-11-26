@@ -3,7 +3,7 @@ import { ingredientOptions } from '../../../data/sleepData.js'
 import { emptyBoxFilters, hasActiveBoxFilters } from '../../../lib/sleepBoxFilter.js'
 
 const fieldClass = 'px-[0.6rem] py-[0.45rem] rounded-[0.6rem] border border-amber-200 bg-[#fffef9] text-sm'
-const labelClass = 'flex flex-col gap-1 text-xs font-semibold text-gray-600'
+const labelClass = 'flex flex-col gap-1 w-full text-sm font-semibold text-gray-600'
 
 const specialtyLabels = { Berries: 'Berries', Ingredients: 'Ingredientes', Skills: 'Skills' }
 const typeOptions = [...new Set(Object.values(berryTypes))].sort((a, b) => a.localeCompare(b, 'es'))
@@ -27,7 +27,7 @@ export default function BoxSearch({ filters, onChange }) {
         aria-label="Buscar por especie o mote"
         className={fieldClass}
       />
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="flex flex-col gap-2">
         <label className={labelClass}>
           Tipo
           <select name="type" value={filters.type} onChange={handleChange} className={fieldClass}>

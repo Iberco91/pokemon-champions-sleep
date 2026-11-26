@@ -69,15 +69,16 @@ export default function BoxPanel() {
   const [levelUpdatingId, setLevelUpdatingId] = useState(null)
   const [selectedEntryId, setSelectedEntryId] = useState(null)
   const [boxFilters, setBoxFilters] = useState(emptyBoxFilters)
+  const [showAllBox, setShowAllBox] = useState(false)
 
   // Sin búsqueda ni filtros solo se muestran los últimos Pokémon agregados
   // (useSleepBox ya ordena por created_at descendente); el resto queda
-  // oculto hasta que el buscador o un filtro lo traiga.
+  // oculto hasta que el buscador, un filtro o "Ver todos" lo traiga.
   const filtersActive = hasActiveBoxFilters(boxFilters)
-  const visibleBox = useMemo(
-    () => (filtersActive ? filterSleepBox(box, boxFilters) : box.slice(0, RECENT_BOX_LIMIT)),
-    [box, boxFilters, filtersActive],
-  )
+  const visibleBox = useMemo(() => {
+    if (filtersActive) return filterSleepBox(box, boxFilters)
+    return showAllBox ? box : box.slice(0, RECENT_BOX_LIMIT)
+  }, [box, boxFilters, filtersActive, showAllBox])
 
   const selectedSpecies = useMemo(
     () => species.find((entry) => String(entry.id) === String(form.species_id)) ?? null,
@@ -447,13 +448,24 @@ export default function BoxPanel() {
         {!loadingBox && box.length > 0 && (
           <>
             <BoxSearch filters={boxFilters} onChange={setBoxFilters} />
-            <p className="mb-2 text-xs text-gray-500">
-              {filtersActive
-                ? `${visibleBox.length} resultado${visibleBox.length === 1 ? '' : 's'} de ${box.length}.`
-                : box.length > RECENT_BOX_LIMIT
-                  ? `Mostrando los ${RECENT_BOX_LIMIT} últimos agregados. Usa el buscador o los filtros para ver el resto.`
-                  : 'Mostrando todos tus Pokémon.'}
-            </p>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-gray-500">
+                {filtersActive
+                  ? `${visibleBox.length} resultado${visibleBox.length === 1 ? '' : 's'} de ${box.length}.`
+                  : box.length > RECENT_BOX_LIMIT && !showAllBox
+                    ? `Mostrando los ${RECENT_BOX_LIMIT} últimos agregados. Usa el buscador, los filtros o "Ver todos" para ver el resto.`
+                    : `Mostrando todos tus Pokémon (${box.length}).`}
+              </p>
+              {!filtersActive && box.length > RECENT_BOX_LIMIT && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllBox((current) => !current)}
+                  className="px-3 py-1 rounded-md border border-amber-300 bg-white text-xs font-bold text-amber-700"
+                >
+                  {showAllBox ? `Ver solo los ${RECENT_BOX_LIMIT} últimos` : `Ver todos (${box.length})`}
+                </button>
+              )}
+            </div>
             {filtersActive && visibleBox.length === 0 && (
               <p className="text-gray-600 text-sm">Ningún Pokémon coincide con la búsqueda.</p>
             )}
