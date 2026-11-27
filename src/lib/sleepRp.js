@@ -19,7 +19,7 @@ import {
   floorWithCorrection,
 } from '../data/sleepRpTables.js'
 
-function getIngredientChance(entry, species, nature) {
+export function getIngredientChance(entry, species, nature) {
   const subskills = getActiveSubskills(entry)
   const finderMultiplier =
     Math.round(

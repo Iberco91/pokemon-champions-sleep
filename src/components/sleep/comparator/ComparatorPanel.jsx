@@ -4,7 +4,12 @@ import { useSleepBox } from '../../../hooks/useSleepBox.js'
 import { natureOptions, sleepLevels } from '../../../data/sleepData.js'
 import { findEvolutionFamilyInBox, projectEntryAtLevel, rankProjections } from '../../../lib/sleepComparator.js'
 import { formatFrequency } from '../../../lib/sleepStats.js'
+import { formatPercent } from '../../../lib/sleepProduction.js'
 import EvaluationBadges from '../EvaluationBadges.jsx'
+
+function formatRate(value) {
+  return (Math.round(value * 10) / 10).toLocaleString('es-CL')
+}
 
 const selectClass = 'px-[0.7rem] py-[0.6rem] rounded-[0.65rem] border border-amber-200 bg-[#fffef9]'
 const labelClass = 'flex flex-col gap-[0.35rem] font-semibold text-[0.95rem] text-gray-600'
@@ -102,6 +107,11 @@ export default function ComparatorPanel() {
 
           {rankedProjections.length > 1 && (
             <div className="flex flex-col gap-[0.6rem]">
+              <p className="m-0 text-gray-500 text-xs">
+                La mejor proyección es la que entrega más fuerza por hora (berries + ingredientes) a Nv.{' '}
+                {rankedProjections[0].targetLevel}. La calidad del ejemplar mide qué tan cerca está de su build
+                ideal, por eso puede no coincidir.
+              </p>
               {rankedProjections.map((projection) => (
                 <div
                   key={projection.entry.id}
@@ -120,13 +130,33 @@ export default function ComparatorPanel() {
                     )}
                   </div>
                   <p className="my-[0.15rem] text-gray-600 text-sm">
-                    <strong>Carry limit a Nv. {projection.targetLevel}:</strong> {projection.carryLimit}
-                  </p>
-                  <p className="my-[0.15rem] text-gray-600 text-sm">
                     <strong>Frecuencia estimada:</strong> {formatFrequency(projection.frequencySeconds)}
                   </p>
+                  {projection.production && (
+                    <>
+                      <p className="my-[0.15rem] text-gray-600 text-sm">
+                        <strong>Prob. de ingrediente:</strong> {formatPercent(projection.production.ingredientChance)}
+                      </p>
+                      <p className="my-[0.15rem] text-gray-600 text-sm">
+                        <strong>Producción real:</strong> {formatRate(projection.production.berriesPerHour)} berries/h
+                        {' · '}
+                        {formatRate(projection.production.totalIngredientsPerHour)} ingredientes/h
+                      </p>
+                      {Object.keys(projection.production.ingredientsPerHour).length > 0 && (
+                        <p className="my-[0.15rem] ml-3 text-gray-500 text-xs">
+                          {Object.entries(projection.production.ingredientsPerHour)
+                            .map(([name, units]) => `${name}: ${formatRate(units)}/h`)
+                            .join(' · ')}
+                        </p>
+                      )}
+                      <p className="my-[0.15rem] text-gray-600 text-sm">
+                        <strong>Fuerza estimada:</strong> {Math.round(projection.production.strengthPerHour)} por hora
+                      </p>
+                    </>
+                  )}
                   <p className="my-[0.15rem] text-gray-600 text-sm">
-                    <strong>Producción estimada:</strong> {projection.throughputPerHour} unidades/hora
+                    <strong>Carry limit a Nv. {projection.targetLevel}:</strong> {projection.carryLimit}{' '}
+                    <span className="text-gray-500 text-xs">(capacidad de la bolsa, no suma producción)</span>
                   </p>
                   {projection.evaluation && (
                     <div className="my-[0.3rem]">
