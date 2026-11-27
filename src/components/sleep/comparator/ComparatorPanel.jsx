@@ -108,9 +108,9 @@ export default function ComparatorPanel() {
           {rankedProjections.length > 1 && (
             <div className="flex flex-col gap-[0.6rem]">
               <p className="m-0 text-gray-500 text-xs">
-                La mejor proyección es la que entrega más fuerza por hora (berries + ingredientes) a Nv.{' '}
-                {rankedProjections[0].targetLevel}. La calidad del ejemplar mide qué tan cerca está de su build
-                ideal, por eso puede no coincidir.
+                La mejor proyección es la de mayor calidad del ejemplar (en empate, la de más fuerza por hora). La
+                producción y la fuerza a Nv. {rankedProjections[0].targetLevel} son solo informativas: valoran los
+                ingredientes sueltos, sin el bonus del plato.
               </p>
               {rankedProjections.map((projection) => (
                 <div
