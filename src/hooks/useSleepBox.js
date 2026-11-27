@@ -1,13 +1,30 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase, isSupabaseConfigured } from '../services/supabase.js'
 
+// Every panel (Box, Analytics, Comparator, Simulator) mounts its own
+// useSleepBox instance. A mutation in one instance notifies all of them so
+// every panel refetches without a page reload.
+const boxListeners = new Set()
+
+function notifyBoxChanged() {
+  boxListeners.forEach((listener) => listener())
+}
+
 export function useSleepBox(userId) {
   const [box, setBox] = useState([])
   const [loading, setLoading] = useState(Boolean(isSupabaseConfigured && userId))
   const [error, setError] = useState(null)
   const [refreshToken, setRefreshToken] = useState(0)
 
-  const refresh = useCallback(() => setRefreshToken((token) => token + 1), [])
+  useEffect(() => {
+    const listener = () => setRefreshToken((token) => token + 1)
+    boxListeners.add(listener)
+    return () => {
+      boxListeners.delete(listener)
+    }
+  }, [])
+
+  const refresh = useCallback(() => notifyBoxChanged(), [])
 
   useEffect(() => {
     if (!isSupabaseConfigured || !userId) return undefined
