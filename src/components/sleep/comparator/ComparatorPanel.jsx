@@ -1,8 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useAuth } from '../../../hooks/useAuth.js'
 import { useSleepBox } from '../../../hooks/useSleepBox.js'
+import { useSpeciesCatalog } from '../../../hooks/useSpeciesCatalog.js'
 import { natureOptions, sleepLevels } from '../../../data/sleepData.js'
-import { findEvolutionFamilyInBox, projectEntryAtLevel, rankProjections } from '../../../lib/sleepComparator.js'
+import {
+  findEvolutionFamilyInBox,
+  projectEntryAtLevel,
+  rankProjections,
+  resolveFinalEvolution,
+} from '../../../lib/sleepComparator.js'
 import { formatFrequency } from '../../../lib/sleepStats.js'
 import { formatPercent } from '../../../lib/sleepProduction.js'
 import EvaluationBadges from '../EvaluationBadges.jsx'
@@ -20,6 +26,7 @@ const TARGET_LEVEL_PRESETS = [30, 50]
 export default function ComparatorPanel() {
   const { user } = useAuth()
   const { box, loading, error } = useSleepBox(user?.id)
+  const { species: speciesCatalog } = useSpeciesCatalog()
   const [selectedId, setSelectedId] = useState('')
   const [targetLevel, setTargetLevel] = useState(30)
 
@@ -42,10 +49,14 @@ export default function ComparatorPanel() {
     if (familyMembers.length < 2) return []
     const projections = familyMembers.map((entry) => {
       const nature = natureOptions.find((option) => option.name === entry.nature) ?? null
-      return projectEntryAtLevel(entry, entry.species, nature, Number(targetLevel) || 1)
+      const { finalSpecies, branchOptions } = resolveFinalEvolution(entry.species, speciesCatalog)
+      return {
+        ...projectEntryAtLevel(entry, entry.species, nature, Number(targetLevel) || 1, finalSpecies),
+        branchOptions,
+      }
     })
     return rankProjections(projections)
-  }, [familyMembers, targetLevel])
+  }, [familyMembers, targetLevel, speciesCatalog])
 
   return (
     <article className="p-4 rounded-[0.9rem] bg-[#fffdf8] border border-amber-200">
@@ -110,7 +121,8 @@ export default function ComparatorPanel() {
               <p className="m-0 text-gray-500 text-xs">
                 La mejor proyección es la de mayor calidad del ejemplar (en empate, la de más fuerza por hora). La
                 producción y la fuerza a Nv. {rankedProjections[0].targetLevel} son solo informativas: valoran los
-                ingredientes sueltos, sin el bonus del plato.
+                ingredientes sueltos, sin el bonus del plato. Para comparar en igualdad, las cifras se calculan con la
+                forma final de la línea.
               </p>
               {rankedProjections.map((projection) => (
                 <div
@@ -129,6 +141,17 @@ export default function ComparatorPanel() {
                       </span>
                     )}
                   </div>
+                  {projection.isProjected && (
+                    <p className="my-[0.15rem] text-indigo-700 text-xs font-semibold">
+                      Cifras proyectadas como {projection.productionSpecies.name} (su forma final)
+                    </p>
+                  )}
+                  {projection.branchOptions.length > 1 && (
+                    <p className="my-[0.15rem] text-amber-700 text-xs font-semibold">
+                      Puede evolucionar en {projection.branchOptions.join(' o ')}: cifras como{' '}
+                      {projection.species?.name}, sin proyectar
+                    </p>
+                  )}
                   <p className="my-[0.15rem] text-gray-600 text-sm">
                     <strong>Frecuencia estimada:</strong> {formatFrequency(projection.frequencySeconds)}
                   </p>

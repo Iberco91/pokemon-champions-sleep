@@ -15,21 +15,49 @@ import { evaluateSleepPokemon } from './sleepScoring.js'
 // nivel. La "Mejor proyección" se decide por la calidad del ejemplar (ver
 // rankProjections). La producción real y el carry limit se muestran como
 // información; el carry limit no multiplica la producción (sleepProduction.js).
-export function projectEntryAtLevel(entry, species, nature, targetLevel) {
+//
+// Proyección a la forma final (usuario 2026-11-27): para que un Charmander y
+// un Charizard se comparen en igualdad, las cifras informativas (frecuencia,
+// prob. de ingrediente, producción, carry limit) se calculan con la especie
+// final de la línea, que es en lo que el Pokémon se va a convertir. La calidad
+// del ejemplar se sigue evaluando con su especie actual: no cambia con la
+// forma, porque se mide contra el ideal de su propia especie (verificado con
+// un mismo build como Charmander y como Charizard → 78% en ambos).
+// `finalSpecies` viene de resolveFinalEvolution; null = sin proyección.
+export function projectEntryAtLevel(entry, species, nature, targetLevel, finalSpecies = null) {
   const projectedEntry = { ...entry, level: targetLevel }
-  const carryLimit = computeCarryLimit(projectedEntry, species)
-  const production = computeHourlyProduction(projectedEntry, species, nature)
+  const productionSpecies = finalSpecies ?? species
+  const carryLimit = computeCarryLimit(projectedEntry, productionSpecies)
+  const production = computeHourlyProduction(projectedEntry, productionSpecies, nature)
   const evaluation = species ? evaluateSleepPokemon({ entry: projectedEntry, species, nature }) : null
 
   return {
     entry,
     species,
+    productionSpecies,
+    isProjected: Boolean(finalSpecies && finalSpecies.name !== species?.name),
     targetLevel,
     carryLimit,
     frequencySeconds: production?.frequencySeconds ?? null,
     production,
     evaluation,
   }
+}
+
+// Forma final de la línea evolutiva de `species`, buscada en el catálogo de
+// especies. Devuelve:
+//   { finalSpecies: species }      si ya es forma final (o no evoluciona);
+//   { finalSpecies: <final> }      si la línea tiene una sola forma final;
+//   { finalSpecies: null, branchOptions: [...] } si la línea se ramifica
+//   (Eevee, Ralts, Slowpoke, Toxel) y aún no se sabe en qué evolucionará, o
+//   si el catálogo todavía no cargó.
+export function resolveFinalEvolution(species, catalog) {
+  if (!species) return { finalSpecies: null, branchOptions: [] }
+  if ((species.remaining_evolutions ?? 0) === 0) return { finalSpecies: species, branchOptions: [] }
+  const family = getEvolutionFamily(species.name)
+  const finals = catalog.filter((candidate) => family.includes(candidate.name) && candidate.remaining_evolutions === 0)
+  if (finals.length === 1) return { finalSpecies: finals[0], branchOptions: [] }
+  return { finalSpecies: null, branchOptions: finals.map((candidate) => candidate.name) }
 }
 
 // Busca en el box otros ejemplares de la misma especie o línea evolutiva que
